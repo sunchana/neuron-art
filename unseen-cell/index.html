@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The unseen cell</title>
+<meta name="claude:search" content="Interactive generative art sketch in WebGL. Two pyramidal neurons appear as translucent bodies with branching dendrites, covered in torn synaptic fragments: white where a contact has its partner, burnt orange where it does not, with green specks. Drag to rotate, move a tolerance slider to decide what counts as a connection, change the seed, save a still. Some contacts let go and reconnect over time. Neuroscience data art, 3D synapse visualization, diptych.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&family=DM+Mono&display=swap">
+<style>
+:root{--bg:#101010;--ink:#f3efe8;--dim:#a8a39b;--orange:#f0581e;--green:#3dff62;--line:#3a3835}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1{font-size:22px;font-weight:600;margin:0;line-height:1.1}
+p{margin:0}
+a{color:inherit}
+button,input,summary{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+header{display:flex;justify-content:space-between;align-items:end;gap:16px;padding:8px 20px 0}
+.back{display:flex;width:fit-content;align-items:center;min-height:44px;margin-top:-6px;color:var(--dim);text-decoration:none;font:14px 'DM Mono',ui-monospace,monospace}
+.back:hover,.back:focus-visible{color:var(--ink)}.back[hidden]{display:none}
+#stage{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.cap{position:absolute;pointer-events:none;text-shadow:0 0 6px var(--bg),0 0 12px var(--bg);font-size:14px;color:var(--dim);left:20px;bottom:6px}
+.cap b{display:block;font-size:30px;font-weight:500;line-height:1.05;color:var(--ink);font-variant-numeric:tabular-nums}
+#capB{left:calc(50% + 20px)}
+.tall #capA{bottom:calc(50% + 6px)}.tall #capB{left:20px}
+footer{padding:12px 20px 14px;display:grid;gap:8px}
+.tol{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center}
+.tol output{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums;min-width:5.2em;text-align:right}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;background:none;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--orange),var(--ink))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--orange),var(--ink))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--ink);border:4px solid var(--bg);box-shadow:0 0 0 1px var(--ink)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink);border:4px solid var(--bg);box-shadow:0 0 0 1px var(--ink)}
+.row button,.row .seed{white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row button,.seed{height:44px;padding:0 14px;border:1px solid var(--line);border-radius:4px;background:none;cursor:pointer;font-size:15px}
+.row button:hover{border-color:var(--dim)}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seed{display:flex;align-items:center;gap:8px;color:var(--dim)}
+#body{width:96px}
+.seed input[type=number]{width:4.6em;appearance:textfield;-moz-appearance:textfield;background:none;border:0;font-size:16px;color:var(--ink);height:40px}
+#about{padding:0;border:1px solid var(--line);border-radius:6px;background:#191817;color:var(--ink);max-width:min(560px,calc(100vw - 32px))}
+#about::backdrop{background:#000a}
+#about div{padding:24px;display:grid;gap:12px}
+#about h2{margin:0;font-size:20px}
+#about button{justify-self:start;height:44px;padding:0 18px;border:0;border-radius:4px;background:var(--ink);color:var(--bg);cursor:pointer}
+i.w,i.o,i.g{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;background:var(--ink)}
+i.o{background:var(--orange)}i.g{background:var(--green)}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--dim)}
+.clean header,.clean footer,.clean .cap{display:none}
+#err{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+#err[hidden]{display:none}
+@media(max-width:600px){header{flex-direction:column;align-items:start;gap:4px;padding-inline:16px}footer{padding-inline:16px}.tol{grid-template-columns:1fr auto;gap:0 12px}.tol input{grid-column:1/-1;grid-row:2}.cap b{font-size:24px}.key{gap:2px 14px;font-size:13px}.row button{padding:0 11px}}
+</style>
+</head>
+<body>
+<header>
+  <div><a class="back" id="back" href="../index.html">← Neuron art</a><h1>The unseen cell</h1></div>
+  <script>if(window.claude?.use)document.getElementById('back').hidden=true /* on claude.ai there is no index to go back to */</script>
+  <div class="key"><span><i class="w"></i>paired</span><span><i class="o"></i>alone</span><span><i class="g"></i>gephyrin without a bouton</span></div>
+</header>
+<main id="stage">
+  <canvas id="c" tabindex="0" role="img" aria-label="Two rotating pyramidal neurons, translucent, with coloured fragments touching them. Drag or use arrow keys to turn them."></canvas>
+  <p class="cap" id="capA"></p><p class="cap" id="capB"></p>
+  <p id="err" hidden>This sketch needs WebGL 2, and this browser did not provide it.</p>
+</main>
+<footer>
+  <div class="tol"><label for="tol">How close counts as touching</label><input id="tol" type="range" min="0" max="1000" value="224"><output id="out" for="tol"></output></div>
+  <div class="row">
+    <button id="rule">Paper's rule</button>
+    <button id="far" aria-pressed="false">Whole tree</button>
+    <label class="seed" for="body">Membrane <input id="body" type="range" min="0" max="100"></label>
+    <button id="flick" aria-pressed="true">Flicker</button>
+    <button id="spin" aria-pressed="true">Turn</button>
+    <button id="new">New cells</button>
+    <label class="seed" for="seed">Seed <input id="seed" type="number" min="1" max="999999" value="10032"></label>
+    <button id="save">Save still</button>
+    <button id="clean">Clean view</button>
+    <button id="info">About</button>
+  </div>
+</footer>
+<dialog id="about"><div>
+  <h2>A cell and what touches it</h2>
+  <p>The pale membrane is the neuron: body, dendrites, and a thin axon running down. Slide Membrane to zero and only its contacts remain. Each fragment is a bouton, a contact point where another cell applies the brakes. White ones have gephyrin, the receiving scaffold, within the chosen distance. Orange ones do not.</p>
+  <p>With Flicker on, a third of the paired boutons are restless. The gephyrin goes first, and the bouton turns orange and waits. Then either new gephyrin forms and it turns white again, or the bouton dissolves as well and later returns to the same spot. The large percentage ignores these pauses.</p>
+  <p>Both are pyramidal cells, the main subject of the study. They sit near the two extremes plotted in its figure 6F: one has almost no paired boutons, the other has about 70%.</p>
+  <p>From the paper: the pairing rule, about 100 boutons per cell body, their density and typical sizes. The two percentages are read by eye from a plot. The contacts on the branches follow its electron microscopy, where 11% lacked gephyrin. The branches are invented and much shorter than real ones. Positions and shapes are invented too, and so are the flicker's order and speed. The authors only speculate that lone synapses may be forming or disappearing. In living mice, inhibitory synapses have been seen vanishing and returning to the same spot, over days (Villa et al. 2016, Neuron 89, 756–769). Whether the bouton stays behind and waits is an open question.</p>
+  <p>After Kuljis et al. 2021, “Gephyrin-Lacking PV Synapses on Neocortical Pyramidal Neurons”, <a href="https://doi.org/10.3390/ijms221810032">Int. J. Mol. Sci. 22, 10032</a>, CC BY 4.0.</p>
+  <button id="close">Close</button>
+</div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i), TAU=Math.PI*2;
+const cv=$('c'), gl=cv.getContext('webgl2',{antialias:true,alpha:false});
+
+/* ---------- small vector and random helpers ---------- */
+const add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const norm=a=>mul(a,1/(Math.hypot(...a)||1));
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=R=>Math.sqrt(-2*Math.log(1-R()))*Math.cos(TAU*R());
+const hash=(x,y,z,s)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,2147483647)^Math.imul(s,1274126177);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+function noise(x,y,z,s){
+  const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=smooth(x-X),v=smooth(y-Y),w=smooth(z-Z),L=(a,b,t)=>a+(b-a)*t;
+  const e=k=>L(L(hash(X,Y,Z+k,s),hash(X+1,Y,Z+k,s),u),L(hash(X,Y+1,Z+k,s),hash(X+1,Y+1,Z+k,s),u),v);
+  return L(e(0),e(1),w)*2-1;
+}
+
+/* ---------- a torn fragment: lobes + noise, meshed with surface nets ---------- */
+function fragment(R,lobes,rough,h){
+  const s=R()*1e6|0, cs=[]; let x=0;
+  for(let i=0;i<lobes;i++){cs.push([x,(R()-.5)*.55,(R()-.5)*.35,.42+R()*.3]);x+=.45+R()*.3}
+  cs.forEach(c=>c[0]-=x/2-.25);
+  const ex=x/2+1,ey=1.25,nx=Math.ceil(2*ex/h)+1,ny=Math.ceil(2*ey/h)+1,nz=ny;
+  const f=new Float32Array(nx*ny*nz), id=(i,j,k)=>i+nx*(j+ny*k);
+  for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const X=i*h-ex,Y=j*h-ey,Z=k*h-ey; let d=9;
+    for(const c of cs){const e=Math.hypot(X-c[0],Y-c[1],Z-c[2])-c[3],m=Math.max(.22-Math.abs(d-e),0)/.22;d=Math.min(d,e)-m*m*.055}
+    if(d<.6)d+=rough*(.26*noise(X*2.3,Y*2.3,Z*2.3,s)+.13*noise(X*5.1,Y*5.1,Z*5.1,s+7));
+    f[id(i,j,k)]=(i&&j&&k&&i<nx-1&&j<ny-1&&k<nz-1)?d:Math.max(d,.05);
+  }
+  const map=new Int32Array(nx*ny*nz).fill(-1),V=[],F=[];
+  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+    let n=0,p=[0,0,0]; const g=(a,b,c)=>f[id(i+a,j+b,k+c)];
+    for(let a=0;a<2;a++)for(let b=0;b<2;b++)for(const [A,B] of [[[0,a,b],[1,a,b]],[[a,0,b],[a,1,b]],[[a,b,0],[a,b,1]]]){
+      const u=g(...A),v=g(...B); if((u<0)!==(v<0)){const t=u/(u-v);p=add(p,[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t]);n++}
+    }
+    if(n){map[id(i,j,k)]=V.length;V.push([(i+p[0]/n)*h-ex,(j+p[1]/n)*h-ey,(k+p[2]/n)*h-ey])}
+  }
+  const quad=(a,b,c,d,flip)=>flip?F.push([a,c,b],[a,d,c]):F.push([a,b,c],[a,c,d]);
+  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){
+    const s0=f[id(i,j,k)]<0, m=(a,b,c)=>map[id(i-a,j-b,k-c)];
+    if(s0!==f[id(i+1,j,k)]<0)quad(m(0,1,1),m(0,0,1),m(0,0,0),m(0,1,0),!s0);
+    if(s0!==f[id(i,j+1,k)]<0)quad(m(1,0,1),m(1,0,0),m(0,0,0),m(0,0,1),!s0);
+    if(s0!==f[id(i,j,k+1)]<0)quad(m(1,1,0),m(0,1,0),m(0,0,0),m(1,0,0),!s0);
+  }
+  let vol=0;for(const [a,b,c] of F)vol+=dot(V[a],cross(V[b],V[c]))/6;
+  return{V,F,vol:Math.abs(vol)};
+}
+
+/* ---------- one cell: an invisible body, axon strings, boutons, gephyrin (all in µm) ---------- */
+function makeCell(seed,{boutons,pairs,loose,twin}){
+  const R=rng(seed), lean=[(R()-.5)*.5,1,(R()-.5)*.3], up=norm(lean), ns=R()*1e6|0;
+  const sx=.86+R()*.1, sz=.82+R()*.1; let size=1;
+  // pyramidal silhouette: a tapering apical trunk on top, a skirt of short basal dendrites below
+  const nb=4+(R()*2|0),turn0=R()*TAU,basal=[...Array(nb)].map((_,i)=>{const a=turn0+TAU*(i+R()*.5)/nb,y=-.35-R()*.45;return{d:norm([Math.cos(a),y,Math.sin(a)]),h:.3+R()*.4}});
+  const radius=d=>size*(1/Math.hypot(d[0]/sx,d[1]/1.08,d[2]/sz)+.5*Math.exp(6*(dot(d,up)-1))+1.15*Math.exp(45*(dot(d,up)-1))+basal.reduce((q,b)=>q+b.h*Math.exp(24*(dot(d,b.d)-1)),0)+.1*noise(d[0]*1.7,d[1]*1.7,d[2]*1.7,ns));
+  const P=d=>mul(d,radius(d));
+  const basis=d=>{const a=norm(cross(d,Math.abs(d[1])<.9?[0,1,0]:[1,0,0]));return[a,cross(d,a)]};
+  const N=d=>{const[a,b]=basis(d),e=.02,p=P(d);return norm(cross(add(P(norm(add(d,a,e))),p,-1),add(P(norm(add(d,b,e))),p,-1)))};
+  const rd=()=>norm([gauss(R),gauss(R),gauss(R)]);
+  const weight=d=>{const r=radius(d);return r*r/Math.max(.15,dot(N(d),d))};
+  let area=0;for(let i=0;i<500;i++)area+=weight(rd())*2*TAU/500;
+  size=Math.sqrt(714/area);                                 // 100 boutons at 0.14 per µm²
+  let wmax=0;for(let i=0;i<1500;i++)wmax=Math.max(wmax,weight(rd()));const spot=()=>{let d;do d=rd();while(R()*wmax>weight(d));return d};
+  // boutons are strung along axon branches that wander over the surface
+  const sites=[]; let guard=0;
+  while(sites.length<boutons&&guard++<4000){
+    let d=spot(),n=N(d),t=norm(cross(n,rd())); const len=3+R()*7|0;
+    for(let i=0;i<len&&sites.length<boutons;i++){
+      const p=P(d); n=N(d);
+      if(sites.every(s=>dist(s.p,p)>1.25+.5*R()))sites.push({p,n,t});
+      t=norm(add(t,cross(n,t),(R()-.5)*1.1)); d=norm(add(p,t,1.5+R()*1.1));
+      const m=N(d); t=norm(add(t,m,-dot(t,m)));
+    }
+  }
+  for(let i=sites.length-1;i>0;i--){const j=R()*(i+1)|0;[sites[i],sites[j]]=[sites[j],sites[i]]}
+  const make=(s,paired,R)=>{
+    const vol=clamp((paired?.95:.47)*Math.exp(.55*gauss(R)),.13,3.4);
+    const m=fragment(R,2+(R()*3|0),1,.17), k=Math.cbrt(vol/m.vol), b=cross(s.n,s.t);
+    const c=add(s.p,s.n,k*.5);
+    m.V=m.V.map(v=>add(add(add(c,s.t,v[0]*k),b,v[1]*k),s.n,v[2]*k));
+    return{...m,c,n:s.n,paired,phase:R(),period:7+R()*11,rest:R()<.08,near:[],links:[],gap:9,w:paired?1:0,on:1};
+  };
+  const B=sites.map((s,i)=>make(s,i<pairs,R));
+  // edge-to-edge distance from a fragment's real mesh to a gephyrin speck
+  const gap=(b,p,r)=>{if(dist(b.c,p)>7)return 7;let q=1e9;for(const v of b.V){const x=v[0]-p[0],y=v[1]-p[1],z=v[2]-p[2],e=x*x+y*y+z*z;if(e<q)q=e}return Math.sqrt(q)-r};
+  const G=[], rg=R=>Math.cbrt(.06*Math.exp(.45*gauss(R))*3/(2*TAU));
+  const put=(p,r,G,R)=>{
+    const m=fragment(R,1,.7,.24),k=r/Math.cbrt(m.vol*3/(2*TAU));
+    m.V=m.V.map(v=>add(p,v,k)); G.push({...m,c:p,r,gap:9,w:1,on:1});
+  };
+  const under=(b,G,lone,R)=>{for(let tr=0;tr<60;tr++){
+    const r=rg(R),d=norm(add(mul(b.n,-1),norm([gauss(R),gauss(R),gauss(R)]),.75)),want=-.08+R()*.21; let lo=0,hi=4;
+    for(let i=0;i<18;i++){const m=(lo+hi)/2;gap(b,add(b.c,d,m),r)<want?lo=m:hi=m}
+    const p=add(b.c,d,hi); if(lone.every(o=>gap(o,p,r)>.17))return put(p,r,G,R);
+  }};
+  const lone=B.filter(b=>!b.paired);
+  for(const b of B)if(b.paired){under(b,G,lone,R);if(R()<twin)under(b,G,lone,R)}
+  for(let i=0,tr=0;i<loose&&tr<900;tr++){const d=spot(),r=rg(R),p=add(P(d),N(d),-.15);if(B.every(b=>gap(b,p,r)>.17)){put(p,r,G,R);i++}}
+  const measure=(B,G)=>{for(const g of G)for(const b of B){const e=gap(b,g.c,g.r);if(e<b.gap)b.gap=e;if(e<g.gap){g.gap=e;g.own=b}if(e<4)b.links.push([e,g])}};
+  measure(B,G);
+  B.forEach((b,i)=>b.rest=i%3===0);                          // a third of the boutons are restless
+
+  /* the translucent part: body surface, dendrites, axon. Its own random stream, so old seeds keep their fragments */
+  const T=rng(seed^0x5bd1e995), gv=[], gi=[], tubes=[];
+  const nu=110,nv=120;
+  for(let i=0;i<=nu;i++)for(let j=0;j<nv;j++){const a=Math.PI*(i+.001)/(nu+.002),b=TAU*j/nv,d=[Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)];gv.push(...P(d),...N(d),1)}
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=i*nv+j,b=i*nv+(j+1)%nv;gi.push(a,a+nv,b,b,a+nv,b+nv)}
+  function tube(p,dir,aim,r0,r1,len,wob,end){
+    const n=Math.max(4,Math.round(len/.9)),pts=[];let d=dir;
+    for(let i=0;i<=n;i++){const t=i/n;pts.push({p,d,r:r0+(r1-r0)*t,f:end?1-smooth((t-.35)/.65):1});
+      d=norm(add(add(d,aim,.12),[gauss(T),gauss(T),gauss(T)],wob));p=add(p,d,len/n)}
+    let u=basis(pts[0].d)[0];const base=gv.length/7,m=9;
+    pts.forEach((q,i)=>{u=norm(add(u,q.d,-dot(u,q.d)));const v=cross(q.d,u);
+      for(let j=0;j<m;j++){const a=TAU*j/m,k=add(mul(u,Math.cos(a)),v,Math.sin(a));gv.push(...add(q.p,k,q.r),...k,q.f);
+        if(i){const A=base+(i-1)*m+j,B=base+(i-1)*m+(j+1)%m;gi.push(A,A+m,B,B,A+m,B+m)}}});
+    tubes.push(pts);return pts;
+  }
+  const side=(d,k)=>norm(add(d,norm(cross(d,norm([gauss(T),gauss(T),gauss(T)]))),k));
+  function branch(p,d,r,len,depth,wide){
+    const pts=tube(p,d,side(d,wide*.6),r,r*.72,len*(.75+T()*.5),.07,!depth),e=pts.at(-1);
+    if(depth){const a=side(e.d,wide),b=norm(add(mul(e.d,2*dot(a,e.d)),a,-1));for(const q of[a,b])branch(e.p,norm(add(e.d,q,.9)),e.r*.86,len*.85,depth-1,wide)}
+  }
+  const top=P(up),trunk=tube(mul(top,.72),up,[0,1,0],1.35,.78,46,.035);
+  for(let i=0;i<7;i++){const q=trunk[Math.floor(trunk.length*(.24+.095*i))];branch(q.p,norm(add(side(q.d,1.3),q.d,.2)),.42,9,1,.6)}
+  for(let i=0;i<3;i++)branch(trunk.at(-1).p,side([0,1,0],.45),.6,10,2,.55);
+  for(const b of basal)branch(mul(P(b.d),.72),b.d,.85,11,2,.6);
+  const foot=norm([.08,-1,.05]),axon=tube(mul(P(foot),.9),foot,[0,-1,0],.5,.26,52,.05,true);
+  for(const k of[.35,.55]){const q=axon[Math.floor(axon.length*k)];branch(q.p,norm(add(side(q.d,1.6),q.d,-.2)),.24,14,1,.5)}
+  // contacts along the dendrites, thinning out with distance from the body
+  const B2=[],G2=[],den=tubes.filter(t=>t!==axon&&t[0].r>.27);
+  for(let tr=0;B2.length<62&&tr<5000;tr++){
+    const t=den[T()*den.length|0],q=t[T()*t.length|0],h=Math.hypot(...q.p);
+    if(q.f<.5||T()>Math.exp(-h/38))continue;
+    const n=norm(cross(q.d,norm([gauss(T),gauss(T),gauss(T)]))),p=add(q.p,n,q.r);
+    if(h<radius(norm(q.p))+.6||B.some(b=>dist(b.c,p)<2)||B2.some(b=>dist(b.c,p)<1.7))continue;
+    B2.push(make({p,n,t:q.d},T()>.11,T));
+  }
+  const lone2=B2.filter(b=>!b.paired);for(const b of B2)if(b.paired)under(b,G2,lone2,T);measure(B2,G2);B2.forEach((b,i)=>b.rest=i%3===0);
+  let t0=1e9,t1=-1e9,tx=0;for(const t of tubes)for(const q of t){t0=Math.min(t0,q.p[1]);t1=Math.max(t1,q.p[1]);tx=Math.max(tx,Math.hypot(q.p[0],q.p[2]))}
+  // centre it on its own bounds
+  let y0=1e9,y1=-1e9,hx=0;for(const o of B)for(const v of o.V){y0=Math.min(y0,v[1]);y1=Math.max(y1,v[1]);hx=Math.max(hx,Math.hypot(v[0],v[2]))}
+  return{B,G,B2,G2,all:[...B,...G,...B2,...G2],oy:(y0+y1)/2,hx,hy:(y1-y0)/2,ty:(t0+t1)/2,tx,th:(t1-t0)/2,bm:upload(B),gm:upload(G),bm2:upload(B2),gm2:upload(G2),ghost:uploadGhost(gv,gi)};
+}
+
+/* ---------- WebGL ---------- */
+const VS=`#version 300 es
+precision highp float;
+in vec3 a;in vec3 n;in vec3 c;in float k;
+uniform mat3 R;uniform vec3 V;uniform float oy;uniform vec4 S[160];
+out vec3 vn;out vec3 vl;out float vz;flat out vec4 s;
+void main(){s=S[int(k+.5)];
+ vec3 q=c+(a-c)*mix(.35,1.,s.y);vl=a;q.y-=oy;q=R*q;vn=R*n;vz=q.z;
+ float w=V.z-q.z;gl_Position=vec4(q.x*V.x,q.y*V.y,w*.9999-.5,w);}`;
+const FS=`#version 300 es
+precision highp float;
+in vec3 vn;in vec3 vl;in float vz;flat in vec4 s;uniform float kind;uniform float rad;out vec4 o;
+float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
+  mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+void main(){
+ float e=ns(vl*5.)*.6+ns(vl*11.)*.4;
+ if(e>s.y*1.15-.05)discard;
+ vec3 N=normalize(gl_FrontFacing?vn:-vn);
+ vec3 L=normalize(vec3(-.45,.75,.6));
+ float d=max(dot(N,L),0.),fill=max(dot(N,normalize(vec3(.7,-.3,.5))),0.);
+ float sp=pow(max(dot(N,normalize(L+vec3(0,0,1))),0.),28.);
+ vec3 white=vec3(.93,.91,.87),lone=mix(vec3(.91,.27,.05),vec3(.16,1.,.32),kind);
+ vec3 b=mix(lone,white,s.x);
+ vec3 col=b*(.16+.86*d+.2*fill)+sp*.22;
+ col+=lone*.9*(1.-smoothstep(0.,.16,s.y*1.15-.05-e))*(1.-step(.999,s.y));
+ float f=mix(.2,1.,smoothstep(-1.05,.55,vz/rad));
+ col=mix(vec3(.0627),col,f);
+ o=vec4(col,1.);}`;
+const GV=`#version 300 es
+precision highp float;
+in vec3 a;in vec3 n;in float k;uniform mat3 R;uniform vec3 V;uniform float oy;
+out vec3 vn;out vec3 q;out vec2 nd;out float fd;
+void main(){q=a;q.y-=oy;q=R*q;vn=R*n;fd=k;float w=V.z-q.z;q.z-=V.z;
+ gl_Position=vec4(q.x*V.x,q.y*V.y,w*.9999-.5,w);nd=gl_Position.xy/w;}`;
+const GF=`#version 300 es
+precision highp float;
+in vec3 vn;in vec3 q;in vec2 nd;in float fd;uniform float al;uniform float D;out vec4 o;
+void main(){vec3 N=normalize(vn);float e=1.-abs(dot(N,normalize(-q)));
+ float z=smoothstep(-1.,.8,(q.z+D)/16.);
+ float A=al*(.16+.84*pow(e,1.7))*fd*mix(.45,1.,z)*(1.-smoothstep(.82,1.,abs(nd.x)))*(1.-smoothstep(.9,1.02,abs(nd.y)));
+ vec3 c=mix(vec3(.50,.60,.68),vec3(.86,.93,.97),pow(e,2.))*(.85+.3*max(N.y,0.));
+ o=vec4(c,A);}`;
+let prog,ghost,U={},GU={},buffers=[];
+function uploadGhost(v,i){
+  const va=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindVertexArray(va);
+  gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(i),gl.STATIC_DRAW);
+  for(const[l,n,o]of[[0,3,0],[1,3,12],[3,1,24]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,28,o)}
+  buffers.push([va,vb,ib]);return{va,n:i.length};
+}
+function sh(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(x));return x}
+function setup(){
+  const link=(v,f)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));
+    ['a','n','c','k'].forEach((x,i)=>gl.bindAttribLocation(p,i,x));gl.linkProgram(p);return p};
+  prog=link(VS,FS);ghost=link(GV,GF);
+  for(const u of['R','V','oy','al','D'])GU[u]=gl.getUniformLocation(ghost,u);
+  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  for(const u of['R','V','oy','S','kind','rad'])U[u]=gl.getUniformLocation(prog,u);
+  gl.enable(gl.DEPTH_TEST);gl.clearColor(.0627,.0627,.0627,1);
+}
+function upload(list){
+  const D=[],I=[];let base=0;
+  list.forEach((o,k)=>{
+    const n=o.V.map(()=>[0,0,0]);
+    for(const f of o.F){const[a,b,c]=f.map(i=>o.V[i]),q=cross(add(b,a,-1),add(c,a,-1));for(const i of f)n[i]=add(n[i],q)}
+    o.V.forEach((v,i)=>{let m=norm(n[i]);D.push(...v,...m,...o.c,k)});
+    for(const f of o.F)I.push(f[0]+base,f[1]+base,f[2]+base);
+    base+=o.V.length;
+  });
+  const va=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindVertexArray(va);
+  gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(D),gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(I),gl.STATIC_DRAW);
+  [3,3,3,1].reduce((o,s,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,40,o*4);return o+s},0);
+  buffers.push([va,vb,ib]);return{va,n:I.length};
+}
+
+/* ---------- state ---------- */
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const st={seed:10032,tol:224,flick:!still,spin:!still,yaw:.5,pitch:.08,zoom:1,body:60,far:false};
+let back=0;                                   // 0 = near the body, 1 = the whole tree
+let cells=[],time=0,last=0;
+const tolerance=()=>3*(st.tol/1000)**2;       // squared, so the small distances get room
+function build(){
+  for(const[a,b,c]of buffers){gl.deleteVertexArray(a);gl.deleteBuffer(b);gl.deleteBuffer(c)}buffers=[];
+  cells=[makeCell(st.seed*2+1,{boutons:100,pairs:6,loose:9,twin:1}),makeCell(st.seed*2+2,{boutons:100,pairs:70,loose:14,twin:.4})];
+  read();for(const c of cells)for(const o of c.all)o.w=o.hit?1:0;
+}
+function read(){
+  const t=tolerance();
+  // the small epsilon keeps the preset button exactly on the paper's rule
+  cells.forEach((c,i)=>{for(const o of c.all)o.hit=o.gap<=t+1e-3;c.out=-1;
+    for(const b of[...c.B,...c.B2])b.near=b.links.filter(l=>l[0]<=t+1e-3).map(l=>l[1]);
+    const n=c.B.filter(b=>b.hit).length,el=$(i?'capB':'capA');el.innerHTML=`<b>${Math.round(100*n/c.B.length)}%</b>${n} of ${c.B.length} boutons on the body paired<span></span>`});
+  const s=t.toFixed(2)+' µm';$('out').textContent=s;$('tol').setAttribute('aria-valuetext',s);
+}
+const S=new Float32Array(640);
+/* What a bouton and its gephyrin are doing now: [gephyrin there, bouton there], each 0 to 1.
+   Paired: the gephyrin goes first, the bouton waits alone, then either new gephyrin forms (about 60%)
+   or the bouton dissolves too, comes back to the same place, and pairs again. Times are in seconds. */
+function pulse(b){
+  if(!st.flick)return[1,1];
+  if(b.hit){
+    if(!b.rest)return[1,1];
+    const every=18+16*(b.phase*13.7%1),c=time/every+b.phase,n=Math.floor(c),s=(c-n)*every;
+    const away=(from,to)=>1-smooth((s-from)/1.6)*(1-smooth((s-to)/1.6));
+    return hash(n,b.phase*1e6|0,0,7)<.6?[away(0,6),1]:[away(0,13),away(5,9.5)];
+  }
+  const u=(time/b.period+b.phase)%1;           // never paired: dissolves, then returns to the same place
+  return[1,1-smooth(u/.13)*(1-smooth((u-.36)/.13))];
+}
+function live(c,i,dt){
+  const ease=1-Math.exp(-dt*3.5),quick=Math.min(1,dt*8);
+  for(const g of[...c.G,...c.G2]){
+    g.on+=((g.hit&&g.own?pulse(g.own)[0]:1)-g.on)*quick;
+    g.w+=((g.hit?1:0)-g.w)*ease;
+  }
+  let out=0;
+  for(const b of[...c.B,...c.B2]){
+    b.held=b.near.some(g=>g.on>.5);            // white only while gephyrin is really there
+    b.on+=(pulse(b)[1]-b.on)*quick;
+    b.w+=((b.held?1:0)-b.w)*ease;
+  }
+  for(const b of c.B)if(b.hit&&!b.held)out++;
+  if(out!==c.out){c.out=out;$(i?'capB':'capA').lastChild.textContent=out?`, ${out} let go for now`:''}
+}
+function pack(list){list.forEach((o,i)=>{S[i*4]=o.w;S[i*4+1]=o.on>.995?1:o.on})}
+function draw(W,H,dt){
+  gl.viewport(0,0,W,H);gl.disable(gl.SCISSOR_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const wide=W>H,w=wide?W/2:W,h=wide?H:H/2,asp=w/h;
+  const cy=Math.cos(st.yaw),sy=Math.sin(st.yaw),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
+  const rot=[cy,sp*sy,-cp*sy, 0,cp,sp, sy,-sp*cy,cp*cy];
+  const hx=Math.max(...cells.map(c=>c.hx)),hy=Math.max(...cells.map(c=>c.hy));
+  const near=Math.min(.68/hy,.8*asp/hx),whole=Math.min(...cells.map(c=>Math.min(.95/c.th,.92*asp/c.tx)));
+  const e=smooth(back),scale=near*Math.pow(whole/near,e)*st.zoom;
+  const D=46*Math.max(1,near/scale),f=scale*D; // stepping back moves the camera; zooming in narrows the lens
+  cells.forEach((c,i)=>{
+    gl.viewport(wide?i*w:0,wide?0:(1-i)*h,w,h);
+    const oy=c.oy+(c.ty-c.oy)*e;live(c,i,dt);
+    gl.useProgram(prog);gl.uniformMatrix3fv(U.R,false,rot);gl.uniform3f(U.V,f/asp,f,D);gl.uniform1f(U.oy,oy);
+    for(const[list,m,kind,rad]of[[c.B,c.bm,0,hx],[c.G,c.gm,1,hx],[c.B2,c.bm2,0,24],[c.G2,c.gm2,1,24]]){gl.uniform1f(U.rad,rad);pack(list);gl.uniform4fv(U.S,S);gl.uniform1f(U.kind,kind);gl.bindVertexArray(m.va);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)}
+    if(st.body){                              // depth first, then colour: only the nearest membrane shows, so joints don't stack up
+      const g=c.ghost;gl.useProgram(ghost);gl.uniformMatrix3fv(GU.R,false,rot);gl.uniform3f(GU.V,f/asp,f,D);gl.uniform1f(GU.oy,oy);gl.uniform1f(GU.D,D);gl.uniform1f(GU.al,st.body/100*(1+e*1.1));
+      gl.bindVertexArray(g.va);gl.colorMask(false,false,false,false);gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_INT,0);
+      gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_INT,0);
+      gl.disable(gl.BLEND);gl.depthFunc(gl.LESS);
+    }
+  });
+}
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000||0);last=now;time+=dt;
+  back=still?+st.far:clamp(back+(st.far?dt:-dt)/3.5,0,1);
+  if(st.spin&&!ptr.size)st.yaw+=dt*.14;
+  const r=Math.min(devicePixelRatio||1,2),W=Math.round(cv.clientWidth*r),H=Math.round(cv.clientHeight*r);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  $('stage').classList.toggle('tall',W<=H);
+  if(W&&H&&!gl.isContextLost())draw(W,H,dt);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- interaction ---------- */
+const ptr=new Map();let pinch=0;
+const turn=(x,y)=>{st.yaw+=x;st.pitch=clamp(st.pitch+y,-1.4,1.4)},zoom=k=>st.zoom=clamp(st.zoom*k,.5,6);
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);pinch=0});
+cv.addEventListener('pointermove',e=>{
+  const p=ptr.get(e.pointerId);if(!p)return;
+  if(ptr.size===1)turn((e.clientX-p[0])*.008,(e.clientY-p[1])*.008);
+  ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(d/pinch);pinch=d}
+});
+for(const x of['pointerup','pointercancel'])cv.addEventListener(x,e=>{ptr.delete(e.pointerId);pinch=0});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0012))},{passive:false});
+cv.addEventListener('keydown',e=>{const k={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]}[e.key];if(k){turn(...k);e.preventDefault()}else if(e.key==='+'||e.key==='=')zoom(1.1);else if(e.key==='-')zoom(1/1.1)});
+const sync=()=>{$('tol').value=st.tol;$('seed').value=st.seed;$('flick').setAttribute('aria-pressed',st.flick);$('spin').setAttribute('aria-pressed',st.spin);$('body').value=st.body;$('far').setAttribute('aria-pressed',st.far)};
+$('tol').oninput=e=>{st.tol=+e.target.value;read()};
+$('body').oninput=e=>{st.body=+e.target.value};
+$('far').onclick=()=>{st.far=!st.far;st.zoom=1;sync()};
+$('rule').onclick=()=>{st.tol=1000*Math.sqrt(.05);sync();read()};
+$('flick').onclick=()=>{st.flick=!st.flick;sync()};
+$('spin').onclick=()=>{st.spin=!st.spin;sync()};
+$('new').onclick=()=>{st.seed=1+Math.floor(Math.random()*999998);sync();build()};
+$('seed').onchange=e=>{st.seed=clamp(Math.round(+e.target.value)||1,1,999999);sync();build()};
+$('info').onclick=()=>$('about').showModal();$('close').onclick=()=>$('about').close();
+$('clean').onclick=()=>{document.body.classList.add('clean');document.documentElement.requestFullscreen?.().catch(()=>{})};
+const leave=()=>{document.body.classList.remove('clean');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+addEventListener('keydown',e=>{if(e.key==='Escape')leave()});
+cv.addEventListener('dblclick',leave);
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('clean')});
+
+let dl=null;const hosted=!!window.claude?.use;
+if(hosted){$('save').hidden=true;window.claude.use('downloads').then(d=>{dl=d;$('save').hidden=!d})}
+$('save').onclick=()=>{
+  const w=cv.width,h=cv.height,k=Math.min(3600/Math.max(w,h),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)/Math.max(w,h));
+  cv.width=Math.round(w*k);cv.height=Math.round(h*k);draw(cv.width,cv.height,0);
+  const name=`unseen-cell_${st.seed}_${tolerance().toFixed(2)}um.png`;
+  cv.toBlob(async b=>{if(!b)return;
+    if(dl){try{await dl.save({filename:name,data:b})}catch{}}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4e3)}
+  },'image/png');
+};
+
+function start(d={}){
+  for(const k in st)if(typeof d?.[k]===typeof st[k])st[k]=d[k];
+  if(!gl){$('err').hidden=false;return}
+  setup();back=+st.far;sync();build();requestAnimationFrame(frame);
+  cv.addEventListener('webglcontextlost',e=>e.preventDefault());
+  cv.addEventListener('webglcontextrestored',()=>{buffers=[];setup();build()});
+}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({...st}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

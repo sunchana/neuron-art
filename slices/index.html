@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slices</title>
+<meta name="claude:search" content="Slow generative art for a wall or projector. An invisible plane drifts through a neuron: orange contacts bloom like embers, leave an afterglow and vanish, around a grainy green nucleus. A second view lays every slice side by side as one long print. Set the depth, how long slices linger, and the seed; save a picture. Neuroscience data art, microscope z-stack, contact sheet, ambient screensaver.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&family=DM+Mono&display=swap">
+<style>
+:root{--bg:#070708;--ink:#f3efe8;--dim:#aaa59d;--line:#3a3835;--sheet:#f5f4f1}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+header,footer{position:fixed;left:0;right:0;padding:16px 20px;transition:opacity .9s;z-index:2}
+header{top:0;display:flex;justify-content:space-between;gap:4px 20px;flex-wrap:wrap;align-items:end}
+h1{font-size:22px;line-height:1.1;font-weight:600;margin:0}
+.key{font-size:14px;color:var(--dim);display:flex;gap:4px 18px;flex-wrap:wrap}
+.key i{display:inline-block;width:10px;height:10px;margin-right:7px;background:#ff5c12}
+.key i.g{background:#3cff50}.key i.n{background:#17742e}
+footer{bottom:0;display:grid;gap:4px;background:linear-gradient(#07070800,#070708e6 45%)}
+.back{display:flex;width:fit-content;align-items:center;min-height:44px;margin-top:-10px;color:var(--dim);text-decoration:none;font:14px 'DM Mono',ui-monospace,monospace}
+.back:hover,.back:focus-visible{color:var(--ink)}.back[hidden]{display:none}
+.idle header,.idle footer{opacity:0;pointer-events:none}
+.idle{cursor:none}
+.sl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.sl label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;font-size:15px}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--dim)}
+input[type=range]::-moz-range-track{height:2px;background:var(--dim)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-8px;background:var(--ink);border:0;border-radius:0}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--ink);border:0;border-radius:0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button,.seed{height:44px;padding:0 14px;border:1px solid var(--line);background:#070708b0;font-size:15px;white-space:nowrap;cursor:pointer}
+.row button:hover{border-color:var(--dim)}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seed{display:flex;align-items:center;gap:8px;color:var(--dim)}
+.seed input{width:4.6em;height:40px;border:0;background:none;color:var(--ink);font-size:16px;appearance:textfield;-moz-appearance:textfield}
+#roll{position:fixed;inset:0;display:none;align-items:center;overflow-x:auto;overflow-y:hidden;padding-bottom:70px}
+#sheet{display:block;flex:none;height:min(66vh,600px);image-rendering:pixelated;margin:0 5vw;background:var(--sheet)}
+.print #c,.print .sl{display:none}.print #roll{display:flex}
+#about{padding:0;border:1px solid var(--line);background:#141414;color:var(--ink);max-width:min(560px,calc(100vw - 32px))}
+#about::backdrop{background:#000a}
+#about div{padding:24px;display:grid;gap:12px}
+#about h2{margin:0;font-size:20px;line-height:1.2}#about p{margin:0}
+#about button{justify-self:start;height:44px;padding:0 18px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+@media(max-width:600px){header,footer{padding-inline:16px}.sl{grid-template-columns:minmax(0,1fr)}.key{font-size:13px}.row button,.seed{padding:0 11px}#sheet{height:50vh}#roll{padding-bottom:120px}}
+@media(prefers-reduced-motion:reduce){header,footer{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="A slowly moving slice through a neuron. Orange contacts glow and fade around a grainy green nucleus."></canvas>
+<div id="roll" tabindex="0" aria-label="Long print, scrolls sideways"><canvas id="sheet" role="img" aria-label="Every slice through the neuron, side by side, from first to last"></canvas></div>
+<header>
+  <div><a class="back" id="back" href="../index.html">← Neuron art</a><h1>Slices</h1></div>
+  <script>if(window.claude?.use)document.getElementById('back').hidden=true /* on claude.ai there is no index to go back to */</script>
+  <div class="key"><span><i></i>contact</span><span><i class="g"></i>gephyrin</span><span><i class="n"></i>nucleus</span></div>
+</header>
+<footer id="bar">
+  <div class="sl">
+    <label for="depth">Depth <input id="depth" type="range" min="0" max="1000"></label>
+    <label for="mem">Afterglow <input id="mem" type="range" min="0" max="100"></label>
+  </div>
+  <div class="row">
+    <button id="go" aria-pressed="true">Drift</button>
+    <button id="long" aria-pressed="false">Long print</button>
+    <button id="new">New cell</button>
+    <label class="seed" for="seed">Seed <input id="seed" type="number" min="1" max="999999"></label>
+    <button id="save">Save picture</button>
+    <button id="full">Full screen</button>
+    <button id="info">About</button>
+  </div>
+</footer>
+<dialog id="about"><div>
+  <h2>One thin plane at a time</h2>
+  <p>A microscope sees a cell as a stack of thin slices. Here the slice drifts through a neuron from one side to the other. Orange contacts bloom as it reaches them and fade once it has passed. Then another cell begins.</p>
+  <p>Afterglow sets how long each slice lingers. All the way up, nothing fades, and the whole cell gathers into one image. Long print shows the left half of every slice, in order, 0.3 µm apart.</p>
+  <p>From the paper: the look of its figure 4, the size of each square (0.13 µm), the distance between slices, about 100 contacts on the cell body, and about 60% of them without gephyrin. The cells, the positions and the scattered contacts in the dark around the cell are invented. No image from the paper is used.</p>
+  <p>After Kuljis et al. 2021, “Gephyrin-Lacking PV Synapses on Neocortical Pyramidal Neurons”, <a href="https://doi.org/10.3390/ijms221810032" style="color:inherit">Int. J. Mol. Sci. 22, 10032</a>, CC BY 4.0.</p>
+  <button id="close">Close</button>
+</div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i), TAU=Math.PI*2, VOX=.13, STEP=.3;   // µm: pixel size and slice spacing, as in the paper
+const add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s], mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], norm=a=>mul(a,1/(Math.hypot(...a)||1));
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+const clamp=(x,a,b)=>x<a?a:x>b?b:x, smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=R=>Math.sqrt(-2*Math.log(1-R()))*Math.cos(TAU*R());
+
+/* ---------- a cell: a body nobody draws, and a cloud of soft glowing lobes (µm) ---------- */
+function makeCell(seed){
+  const R=rng(seed*7+3), up=norm([(R()-.5)*.5,1,(R()-.5)*.3]), sx=.86+R()*.1, sz=.82+R()*.1, ph=[R()*9,R()*9,R()*9]; let size=1;
+  const nb=4+(R()*2|0),t0=R()*TAU,basal=[...Array(nb)].map((_,i)=>{const a=t0+TAU*(i+R()*.5)/nb;return{d:norm([Math.cos(a),-.35-R()*.45,Math.sin(a)]),h:.3+R()*.4}});
+  const radius=(x,y,z)=>{                      // distance from centre to membrane along a unit direction
+    const u=x*up[0]+y*up[1]+z*up[2]-1; let q=1/Math.sqrt(x*x/(sx*sx)+y*y/1.17+z*z/(sz*sz))+.5*Math.exp(6*u)+1.15*Math.exp(45*u);
+    for(const b of basal)q+=b.h*Math.exp(24*(x*b.d[0]+y*b.d[1]+z*b.d[2]-1));
+    return size*(q+.05*Math.sin(3*x+ph[0])+.05*Math.sin(4*y+ph[1])+.05*Math.sin(3*z+ph[2]));
+  };
+  const P=d=>mul(d,radius(...d)), rd=()=>norm([gauss(R),gauss(R),gauss(R)]);
+  const N=d=>{const a=norm(cross(d,Math.abs(d[1])<.9?[0,1,0]:[1,0,0])),b=cross(d,a),p=P(d);return norm(cross(add(P(norm(add(d,a,.02))),p,-1),add(P(norm(add(d,b,.02))),p,-1)))};
+  const weight=d=>{const r=radius(...d);return r*r/Math.max(.15,dot(N(d),d))};
+  let area=0,wmax=0;for(let i=0;i<500;i++)area+=weight(rd())*2*TAU/500;
+  size=Math.sqrt(714/area);                    // 100 contacts at 0.14 per µm²
+  for(let i=0;i<1200;i++)wmax=Math.max(wmax,weight(rd()));
+  const spot=()=>{let d;do d=rd();while(R()*wmax>weight(d));return d};
+  const sites=[];let guard=0;                  // contacts strung along axons that wander over the surface
+  while(sites.length<100&&guard++<4000){
+    let d=spot(),n=N(d),t=norm(cross(n,rd()));
+    for(let i=0,len=3+R()*7|0;i<len&&sites.length<100;i++){
+      const p=P(d);n=N(d);if(sites.every(s=>dist(s.p,p)>1.25+.5*R()))sites.push({p,n,t});
+      t=norm(add(t,cross(n,t),(R()-.5)*1.1));d=norm(add(p,t,1.5+R()*1.1));const m=N(d);t=norm(add(t,m,-dot(t,m)));
+    }
+  }
+  const lobes=[];                              // kind 0 = contact, 1 = gephyrin
+  const ember=(p,t,r,amp)=>{const n=2+(R()*3|0);for(let i=0;i<n;i++){const q=add(add(p,t,(i-(n-1)/2)*r*.95),[gauss(R),gauss(R),gauss(R)],r*.22);lobes.push([...q,r*(.5+R()*.22),amp*(.7+R()*.5),0])}};
+  const speck=(p,amp)=>lobes.push([...p,.17+R()*.09,amp,1]);
+  sites.forEach(s=>{
+    const paired=R()<.4,r=Math.cbrt((paired?.95:.47)*Math.exp(.5*gauss(R))*3/(2*TAU));
+    ember(add(s.p,s.n,r*.6),s.t,r,.95);if(paired){speck(add(s.p,s.n,-.12),1.5);if(R()<.4)speck(add(add(s.p,s.n,-.1),s.t,.5),1.3)}
+  });
+  for(let i=0;i<13;i++){const d=spot();speck(add(P(d),N(d),-.15),1.4)}
+  let Z=0,y0=9,y1=-9;for(const s of sites){Z=Math.max(Z,Math.abs(s.p[2]));y0=Math.min(y0,s.p[1]);y1=Math.max(y1,s.p[1])}
+  for(let i=0;i<110;i++){const p=[(R()-.5)*56,(R()-.5)*44+4,(R()-.5)*2*Z],l=Math.hypot(...p);if(l>radius(p[0]/l,p[1]/l,p[2]/l)+1.4)ember(p,rd(),.3+R()*.2,.25+R()*.35)}
+  return{radius,lobes,Z:Z+1.6,oy:(y0+y1)/2,nr:size*.66,ph,seed};
+}
+
+/* ---------- light collected by one slice ---------- */
+const field=(w,h)=>({w,h,E:new Float32Array(w*h),S:new Float32Array(w*h),N:new Float32Array(w*h)});
+function expose(c,z,x0,yTop,f){
+  const{w,h,E,S,N}=f;E.fill(0);S.fill(0);
+  for(const[x,y,lz,r,amp,kind]of c.lobes){
+    const dz=(z-lz)/(r*1.25),k=amp*Math.exp(-dz*dz*.5);if(k<.03)continue;
+    const cx=(x-x0)/VOX,cy=(yTop-y)/VOX,rr=r/VOX,m=rr*2.8,A=kind?S:E;
+    const i0=Math.max(0,Math.ceil(cx-m)),i1=Math.min(w-1,cx+m),j1=Math.min(h-1,cy+m);
+    for(let j=Math.max(0,Math.ceil(cy-m));j<=j1;j++)for(let i=i0;i<=i1;i++)A[j*w+i]+=k*Math.exp(-((i-cx)**2+(j-cy)**2)/(2*rr*rr));
+  }
+  const nr=c.nr;
+  for(let j=0,q=0;j<h;j++){const y=yTop-j*VOX;for(let i=0;i<w;i++,q++){
+    const x=x0+i*VOX,l=Math.sqrt(x*x+y*y+z*z)||.01;if(l>17){N[q]=0;continue}
+    const body=clamp((c.radius(x/l,y/l,z/l)-l)/.7,0,1);
+    const e=1-Math.sqrt((x/.92)**2+(y+.3)**2/1.14+(z/.9)**2)/nr;
+    const lump=.8+.2*Math.sin(x*1.5+c.ph[0])*Math.sin(y*1.3+c.ph[1])*Math.sin(z*1.2+c.ph[2]);
+    N[q]=body*.09+(e>-.06?smooth((e+.06)/.16)*lump*(.5+.3*clamp(e*2,0,1)):0);
+  }}
+}
+const grain=(n,seed,A=new Float32Array(n))=>{let s=seed*2654435761|0||1;for(let i=0;i<n;i++){s^=s<<13;s^=s>>>17;s^=s<<5;A[i]=(s>>>0)/4294967296}return A};
+
+/* ---------- state and the drifting view ---------- */
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const st={seed:10032,z:.42,mem:55,go:!still,print:false};
+const cv=$('c'),cx=cv.getContext('2d'),low=document.createElement('canvas'),lx=low.getContext('2d');
+let cell,F,ET,ST,G0,G1,gi=null,img;
+function size(){
+  const a=innerWidth/innerHeight||1,h=Math.round(Math.max(200,142/a)),w=Math.min(520,Math.round(h*a));
+  if(F&&F.w===w&&F.h===h)return false;
+  F=field(w,h);ET=new Float32Array(w*h);ST=new Float32Array(w*h);G0=new Float32Array(w*h);G1=new Float32Array(w*h);gi=null;
+  low.width=w;low.height=h;img=lx.createImageData(w,h);cv.width=w;cv.height=h;return true;
+}
+const depth=()=>(st.z*2-1)*cell.Z;
+function step(moved,paint){                    // moved = µm travelled since the last look; the afterglow fades with distance
+  const{w,h,E,S,N}=F,z=depth(),keep=st.mem>=100?1:Math.exp(-moved/(.35*Math.pow(50,st.mem/100)));
+  expose(cell,z,-w*VOX/2,cell.oy+h*VOX/2,F);
+  const s=z/STEP+500,k=Math.floor(s),m=smooth(s-k);
+  if(gi!==k){if(gi===k-1){[G0,G1]=[G1,G0];grain(w*h,k+1+cell.seed*977,G1)}else{grain(w*h,k+cell.seed*977,G0);grain(w*h,k+1+cell.seed*977,G1)}gi=k}
+  const D=img.data;
+  for(let i=0,p=0;i<w*h;i++,p+=4){
+    const g=G0[i]+(G1[i]-G0[i])*m,b=.42+.95*g;
+    const e=clamp(E[i]*1.5-.12-.62*(1-g),0,1)*b,s=clamp(S[i]*1.2-.16,0,1)*b;
+    const et=ET[i]=Math.max(e,ET[i]*keep),sp=ST[i]=Math.max(s,ST[i]*keep);
+    if(paint)ink(D,p,e,et,s,sp,N[i]*(.25+1.4*g*g),g);
+  }
+  if(paint){lx.putImageData(img,0,0);cx.drawImage(low,0,0)}
+}
+function ink(D,p,e,et,s,sp,n,g){
+  const t=et-e*.6;
+  D[p]=7+255*e+120*t+50*s+16*n+(g>.93?9:0);D[p+1]=7+92*e+17*t+250*s+70*(sp-s)+190*n;D[p+2]=8+16*e+9*t+72*s+20*(sp-s)+62*n;D[p+3]=255;
+}
+function load(warm){
+  cell=makeCell(st.seed);gi=null;$('seed').value=st.seed;ET.fill(0);ST.fill(0);
+  if(warm)rewarm();
+  if(st.print)printSheet();
+}
+function rewarm(){                             // rebuild the afterglow leading up to this depth
+  ET.fill(0);ST.fill(0);const to=st.z,d=.4/(2*cell.Z);
+  for(let z=Math.max(0,to-(st.mem>=100?1:.45));z<to;z+=d){st.z=z;step(.4,false)}
+  st.z=to;step(.1,true);
+}
+let last=0,acc=0;
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000||0);last=now;acc+=dt;
+  if(!st.print&&acc>1/32){
+    if(size())rewarm();
+    if(st.go){
+      const mv=acc*.45;st.z+=mv/(2*cell.Z);
+      if(st.z>=1.04){st.z=0;st.seed=st.seed%999999+1;load(false)}
+      step(mv,true);if(document.activeElement!==$('depth')||!held)$('depth').value=st.z*1000;
+    }
+    acc=0;
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- the long print: the left half of every slice, first to last ---------- */
+function printSheet(){
+  const w=66,h=176,k=3,gap=7,edge=60,zs=cell.Z-1.2,n=Math.floor(2*zs/STEP)+1,f=field(w,h),cv=$('sheet'),x=cv.getContext('2d');
+  cv.width=edge*2+n*(w*k+gap)-gap;cv.height=h*k+edge*2+22;
+  x.fillStyle='#f5f4f1';x.fillRect(0,0,cv.width,cv.height);x.imageSmoothingEnabled=false;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const y=c.getContext('2d'),im=y.createImageData(w,h);
+  for(let q=0;q<n;q++){
+    const z=-zs+q*STEP;expose(cell,z,-w*VOX-.2,cell.oy+h*VOX/2,f);const G=grain(w*h,q+1+cell.seed*977);
+    for(let i=0,p=0;i<w*h;i++,p+=4){const g=G[i],b=.42+.95*g,e=clamp(f.E[i]*1.5-.12-.62*(1-g),0,1)*b,s=clamp(f.S[i]*1.2-.16,0,1)*b;ink(im.data,p,e,e,s,s,f.N[i]*(.25+1.4*g*g),g)}
+    y.putImageData(im,0,0);x.drawImage(c,edge+q*(w*k+gap),edge,w*k,h*k);
+  }
+  x.fillStyle='#55524d';x.font='15px "Schibsted Grotesk",system-ui,sans-serif';x.fillText(`Slices, cell ${cell.seed}. ${n} slices, 0.3 µm apart.`,edge,edge+h*k+34);
+}
+
+/* ---------- controls ---------- */
+let held=false,timer;
+const sync=()=>{$('mem').value=st.mem;$('depth').value=st.z*1000;$('go').setAttribute('aria-pressed',st.go);$('long').setAttribute('aria-pressed',st.print);$('go').hidden=st.print;document.body.classList.toggle('print',st.print)};
+const wake=()=>{document.body.classList.remove('idle');clearTimeout(timer);timer=setTimeout(()=>{if(st.go&&!st.print&&!held&&!$('about').open&&!$('bar').querySelector(':focus-visible'))document.body.classList.add('idle')},4500)};
+for(const e of['pointermove','pointerdown','keydown','focusin'])addEventListener(e,wake);
+$('depth').onpointerdown=()=>held=true;addEventListener('pointerup',()=>held=false);
+$('depth').oninput=e=>{const z=e.target.value/1000,mv=Math.abs(z-st.z)*2*cell.Z;st.z=z;step(mv,true)};
+$('mem').oninput=e=>{st.mem=+e.target.value;rewarm()};
+$('go').onclick=()=>{st.go=!st.go;sync()};
+$('long').onclick=()=>{st.print=!st.print;sync();if(st.print){printSheet();$('roll').scrollLeft=0}};
+$('new').onclick=()=>{st.seed=1+Math.floor(Math.random()*999998);load(true)};
+$('seed').onchange=e=>{st.seed=clamp(Math.round(+e.target.value)||1,1,999999);load(true)};
+$('full').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})};
+$('info').onclick=()=>$('about').showModal();$('close').onclick=()=>$('about').close();
+$('roll').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){$('roll').scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+addEventListener('resize',()=>{if(!st.go&&!st.print&&size())rewarm()});
+
+let dl=null;
+if(window.claude?.use){$('save').hidden=true;window.claude.use('downloads').then(d=>{dl=d;$('save').hidden=!d})}
+$('save').onclick=()=>{
+  let c=$('sheet'),name=`slices-print_${st.seed}.png`;
+  if(!st.print){const k=Math.max(1,Math.floor(3840/Math.max(F.w,F.h)));c=document.createElement('canvas');c.width=F.w*k;c.height=F.h*k;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(low,0,0,c.width,c.height);name=`slices_${st.seed}_${Math.round(st.z*100)}.png`}
+  c.toBlob(async b=>{if(!b)return;
+    if(dl){try{await dl.save({filename:name,data:b})}catch{}}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4e3)}
+  },'image/png');
+};
+
+function start(d={}){
+  for(const k in st)if(typeof d?.[k]===typeof st[k])st[k]=d[k];
+  size();sync();load(true);wake();requestAnimationFrame(frame);
+}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({...st}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

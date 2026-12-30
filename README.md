@@ -2,15 +2,17 @@
 
 Two generative pieces about the places where brain cells touch. They run in the browser, with nothing to install.
 
-<img src="thumbs/slices.jpg" width="400" alt="Slices">
+**[Open Neuron art](https://sunchana.github.io/neuron-art/)**
 
-**Slices** (`slices/`): a thin plane drifts through a neuron. Contacts flare as it reaches them, then fade. It can also lay out every slice as one long print.
+<a href="https://sunchana.github.io/neuron-art/slices/"><img src="https://sunchana.github.io/neuron-art/thumbs/slices.jpg" width="400" alt="Open Slices"></a>
 
-<img src="thumbs/unseen-cell.jpg" width="400" alt="The unseen cell">
+**[Slices](https://sunchana.github.io/neuron-art/slices/)** (`slices/`): a thin plane drifts through a neuron. Contacts flare as it reaches them, then fade. It can also lay out every slice as one long print.
 
-**The unseen cell** (`unseen-cell/`): two glassy neurons you can turn and zoom. A slider decides how close counts as touching. It needs a browser with WebGL 2.
+<a href="https://sunchana.github.io/neuron-art/unseen-cell/"><img src="https://sunchana.github.io/neuron-art/thumbs/unseen-cell.jpg" width="400" alt="Open The unseen cell"></a>
 
-To see them, download the files and open `index.html`.
+**[The unseen cell](https://sunchana.github.io/neuron-art/unseen-cell/)** (`unseen-cell/`): two glassy neurons you can turn and zoom. A slider decides how close counts as touching. It uses WebGL 2, which current browsers include.
+
+To run them on your own computer, download the files and open `index.html`.
 
 ## Source
 
